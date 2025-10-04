@@ -111,20 +111,53 @@
             max-width: 90%;
             max-height: 90%;
             overflow: auto;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
 
         .grid-item {
             aspect-ratio: 4/3;
             overflow: hidden;
             border-radius: 8px;
+            width: 100%;
+            height: 100%;
         }
 
         .grid-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
             transition: transform 0.3s ease;
+            cursor: pointer;
         }
 
         .grid-item img:hover {
             transform: scale(1.05);
+        }
+        
+        .modal-content .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+        }
+        
+        /* 确保网格项在Edge浏览器中正确显示 */
+        @supports (-ms-ime-align: auto) {
+            .grid-item {
+                width: calc(50% - 0.5rem);
+                margin: 0.25rem;
+            }
+            
+            .modal-content .grid {
+                display: -ms-grid;
+                -ms-grid-columns: 1fr 1fr;
+                -ms-grid-gap: 1rem;
+            }
         }
 
         .video-player {
@@ -348,10 +381,10 @@
                 description: "展示民国将军历史的文化场馆",
                 coverImage: "./img/yihelu-cover.jpeg",
                 detailImages: [
-                    "https://picsum.photos/seed/general-1/800/600.jpg",
-                    "https://picsum.photos/seed/general-2/800/600.jpg",
-                    "https://picsum.photos/seed/general-3/800/600.jpg",
-                    "https://picsum.photos/seed/general-4/800/600.jpg"
+                    "./img/yihelu_1.jpg",
+                    "./img/yihelu-2.webp",
+                    "./img/yihelu-3.webp",
+                    "./img/yihelu-4.jpeg"
                 ]
             }
         ];
@@ -412,7 +445,7 @@
     `).join('');
 
             modalContent.innerHTML = `
-        <div class="grid grid-cols-2 gap-4 max-w-6xl max-h-[90vh] overflow-auto p-4">
+        <div class="grid grid-cols-2 gap-4 max-w-6xl max-h-[90vh] overflow-auto p-4 w-full h-full">
             ${imagesHtml}
         </div>
     `;
