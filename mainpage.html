@@ -145,9 +145,51 @@
             object-fit: cover;
         }
 
-        .video-player:hover {
-            transform: scale(1.05);
-            transition: transform 0.3s ease;
+        .video-player {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .video-controls {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        .control-btn {
+            background: rgba(0, 0, 0, 0.5);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            pointer-events: all;
+        }
+        
+        .control-btn:hover {
+            background: rgba(0, 0, 0, 0.7);
+        }
+        
+        .video-player.expanded {
+            transform: none;
+            width: 75vw;
+            height: 42.1875vw; /* 保持16:9比例 */
+            max-width: 75vh;
+            max-height: 42.1875vh;
+            z-index: 2000;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
         }
         
 
@@ -190,11 +232,18 @@
 
     <!-- 视频播放器 -->
     <div class="video-player">
-        <video controls autoplay loop playsinline>
+        <video autoplay loop playsinline>
             <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
             您的浏览器不支持视频标签。
         </video>
-
+        <div class="video-controls">
+            <button class="control-btn" id="playPauseBtn">
+                <i class="fas fa-pause"></i>
+            </button>
+            <button class="control-btn" id="expandBtn">
+                <i class="fas fa-expand"></i>
+            </button>
+        </div>
     </div>
 
 
@@ -353,8 +402,46 @@
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 modal.style.display = 'none';
+                // 同时关闭放大的视频
+                const videoPlayer = document.querySelector('.video-player');
+                videoPlayer.classList.remove('expanded');
             }
         });
+        
+        // 视频控制功能
+        const video = document.querySelector('.video-player video');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const expandBtn = document.getElementById('expandBtn');
+        
+        // 播放/暂停功能
+        playPauseBtn.addEventListener('click', function(e) {
+            e.stopPropagation(); // 防止事件冒泡到视频播放器
+            if (video.paused) {
+                video.play();
+                playPauseBtn.querySelector('i').className = 'fas fa-pause';
+            } else {
+                video.pause();
+                playPauseBtn.querySelector('i').className = 'fas fa-play';
+            }
+        });
+        
+        // 放大/缩小功能
+        expandBtn.addEventListener('click', function(e) {
+            e.stopPropagation(); // 防止事件冒泡到视频播放器
+            const videoPlayer = document.querySelector('.video-player');
+            videoPlayer.classList.toggle('expanded');
+            
+            // 更新放大按钮图标
+            const icon = expandBtn.querySelector('i');
+            if (videoPlayer.classList.contains('expanded')) {
+                icon.className = 'fas fa-compress';
+            } else {
+                icon.className = 'fas fa-expand';
+            }
+        });
+        
+        // 初始化播放按钮图标
+        playPauseBtn.querySelector('i').className = 'fas fa-pause';
         
     </script>
 </body>
