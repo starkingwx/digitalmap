@@ -474,13 +474,40 @@
             resetHideControlsTimer();
         });
         
+        // 点击视频任意位置播放/暂停
+        video.addEventListener('click', function(e) {
+            // 如果点击的是控制按钮，不处理
+            if (e.target.closest('.control-btn')) {
+                return;
+            }
+            
+            // 切换播放/暂停状态
+            if (video.paused) {
+                // 确保视频在点击时播放
+                video.play().catch(error => {
+                    console.error("视频播放失败:", error);
+                });
+            } else {
+                video.pause();
+            }
+            
+            showControls();
+        });
+        
         // 播放/暂停功能
-        playPauseBtn.addEventListener('click', function(e) {
+        playPauseBtn.addEventListener('click', async function(e) {
             e.stopPropagation(); // 防止事件冒泡到视频播放器
             const playIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M8 5v14l11-7z"/></svg>';
             const pauseIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
             
             if (video.paused) {
+                // 首次播放时尝试取消静音
+                if (isFirstInteraction) {
+                    const success = await tryUnmute();
+                    if (success) {
+                        isFirstInteraction = false;
+                    }
+                }
                 video.play();
                 playPauseBtn.innerHTML = pauseIcon;
             } else {
@@ -489,6 +516,25 @@
             }
             resetHideControlsTimer();
         });
+        
+        // 根据视频播放状态更新播放按钮图标
+        function updatePlayPauseButton() {
+            const playIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M8 5v14l11-7z"/></svg>';
+            const pauseIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+            
+            if (video.paused) {
+                playPauseBtn.innerHTML = playIcon;
+            } else {
+                playPauseBtn.innerHTML = pauseIcon;
+            }
+        }
+        
+        // 监听视频播放状态变化
+        video.addEventListener('play', updatePlayPauseButton);
+        video.addEventListener('pause', updatePlayPauseButton);
+        
+        // 初始化播放按钮状态
+        updatePlayPauseButton();
         
         // 静音/取消静音功能
         muteBtn.addEventListener('click', function(e) {
