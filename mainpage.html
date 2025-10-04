@@ -159,6 +159,28 @@
             justify-content: space-between;
             z-index: 10;
             pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .video-player:hover .video-controls,
+        .video-player.touching .video-controls {
+            opacity: 1;
+        }
+        
+        .control-btn {
+            background: rgba(0, 0, 0, 0.5);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            pointer-events: all;
         }
         
         .control-btn {
@@ -178,6 +200,12 @@
         
         .control-btn:hover {
             background: rgba(0, 0, 0, 0.7);
+        }
+        
+        .play-pause-btn {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
         }
         
         .video-player.expanded {
@@ -237,7 +265,10 @@
             您的浏览器不支持视频标签。
         </video>
         <div class="video-controls">
-            <button class="control-btn" id="playPauseBtn">
+            <button class="control-btn" id="muteBtn">
+                <i class="fas fa-volume-up"></i>
+            </button>
+            <button class="control-btn play-pause-btn" id="playPauseBtn">
                 <i class="fas fa-pause"></i>
             </button>
             <button class="control-btn" id="expandBtn">
@@ -410,8 +441,36 @@
         
         // 视频控制功能
         const video = document.querySelector('.video-player video');
+        const videoPlayer = document.querySelector('.video-player');
         const playPauseBtn = document.getElementById('playPauseBtn');
+        const muteBtn = document.getElementById('muteBtn');
         const expandBtn = document.getElementById('expandBtn');
+        
+        // 控制面板自动隐藏计时器
+        let hideControlsTimeout;
+        
+        function resetHideControlsTimer() {
+            clearTimeout(hideControlsTimeout);
+            hideControlsTimeout = setTimeout(() => {
+                videoPlayer.classList.remove('touching');
+            }, 2000);
+        }
+        
+        // 显示控制面板
+        function showControls() {
+            videoPlayer.classList.add('touching');
+            resetHideControlsTimer();
+        }
+        
+        // 鼠标和触摸事件
+        videoPlayer.addEventListener('mouseenter', showControls);
+        videoPlayer.addEventListener('touchstart', showControls);
+        
+        // 点击控制面板时重置计时器
+        document.querySelector('.video-controls').addEventListener('click', function(e) {
+            e.stopPropagation();
+            resetHideControlsTimer();
+        });
         
         // 播放/暂停功能
         playPauseBtn.addEventListener('click', function(e) {
@@ -423,6 +482,22 @@
                 video.pause();
                 playPauseBtn.querySelector('i').className = 'fas fa-play';
             }
+            resetHideControlsTimer();
+        });
+        
+        // 静音/取消静音功能
+        muteBtn.addEventListener('click', function(e) {
+            e.stopPropagation(); // 防止事件冒泡到视频播放器
+            video.muted = !video.muted;
+            
+            // 更新静音按钮图标
+            const icon = muteBtn.querySelector('i');
+            if (video.muted) {
+                icon.className = 'fas fa-volume-mute';
+            } else {
+                icon.className = 'fas fa-volume-up';
+            }
+            resetHideControlsTimer();
         });
         
         // 放大/缩小功能
@@ -438,6 +513,7 @@
             } else {
                 icon.className = 'fas fa-expand';
             }
+            resetHideControlsTimer();
         });
         
         // 初始化播放按钮图标
