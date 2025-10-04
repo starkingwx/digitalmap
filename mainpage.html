@@ -27,6 +27,7 @@
 
     <!-- Font Awesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
 
     <style>
         #map {
@@ -168,20 +169,9 @@
             opacity: 1;
         }
         
-        .control-btn {
-            background: rgba(0, 0, 0, 0.5);
-            border: none;
-            color: white;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: background 0.3s ease;
-            pointer-events: all;
-        }
+
+        
+
         
         .control-btn {
             background: rgba(0, 0, 0, 0.5);
@@ -196,10 +186,16 @@
             cursor: pointer;
             transition: background 0.3s ease;
             pointer-events: all;
+            font-size: 16px;
         }
         
         .control-btn:hover {
             background: rgba(0, 0, 0, 0.7);
+        }
+        
+        .control-btn i {
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
         }
         
         .play-pause-btn {
@@ -210,10 +206,10 @@
         
         .video-player.expanded {
             transform: none;
-            width: 75vw;
-            height: 42.1875vw; /* 保持16:9比例 */
-            max-width: 75vh;
-            max-height: 42.1875vh;
+            width: 96vw;
+            height: 54vw; /* 保持16:9比例 */
+            max-width: 96vh;
+            max-height: 54vh;
             z-index: 2000;
             left: 50%;
             top: 50%;
@@ -266,13 +262,19 @@
         </video>
         <div class="video-controls">
             <button class="control-btn" id="muteBtn">
-                <i class="fas fa-volume-up"></i>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="white">
+                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                </svg>
             </button>
             <button class="control-btn play-pause-btn" id="playPauseBtn">
-                <i class="fas fa-pause"></i>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="white">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
             </button>
             <button class="control-btn" id="expandBtn">
-                <i class="fas fa-expand"></i>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="white">
+                    <path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/>
+                </svg>
             </button>
         </div>
     </div>
@@ -344,7 +346,7 @@
                 lat: 32.060278,
                 lng: 118.769534,
                 description: "展示民国将军历史的文化场馆",
-                coverImage: "https://picsum.photos/seed/general-cover/400/300.jpg",
+                coverImage: "./img/yihelu-cover.jpeg",
                 detailImages: [
                     "https://picsum.photos/seed/general-1/800/600.jpg",
                     "https://picsum.photos/seed/general-2/800/600.jpg",
@@ -475,12 +477,15 @@
         // 播放/暂停功能
         playPauseBtn.addEventListener('click', function(e) {
             e.stopPropagation(); // 防止事件冒泡到视频播放器
+            const playIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M8 5v14l11-7z"/></svg>';
+            const pauseIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+            
             if (video.paused) {
                 video.play();
-                playPauseBtn.querySelector('i').className = 'fas fa-pause';
+                playPauseBtn.innerHTML = pauseIcon;
             } else {
                 video.pause();
-                playPauseBtn.querySelector('i').className = 'fas fa-play';
+                playPauseBtn.innerHTML = playIcon;
             }
             resetHideControlsTimer();
         });
@@ -491,11 +496,13 @@
             video.muted = !video.muted;
             
             // 更新静音按钮图标
-            const icon = muteBtn.querySelector('i');
+            const volumeUpIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+            const volumeMuteIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>';
+            
             if (video.muted) {
-                icon.className = 'fas fa-volume-mute';
+                muteBtn.innerHTML = volumeMuteIcon;
             } else {
-                icon.className = 'fas fa-volume-up';
+                muteBtn.innerHTML = volumeUpIcon;
             }
             resetHideControlsTimer();
         });
@@ -507,11 +514,13 @@
             videoPlayer.classList.toggle('expanded');
             
             // 更新放大按钮图标
-            const icon = expandBtn.querySelector('i');
+            const expandIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/></svg>';
+            const compressIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>';
+            
             if (videoPlayer.classList.contains('expanded')) {
-                icon.className = 'fas fa-compress';
+                expandBtn.innerHTML = compressIcon;
             } else {
-                icon.className = 'fas fa-expand';
+                expandBtn.innerHTML = expandIcon;
             }
             resetHideControlsTimer();
         });
