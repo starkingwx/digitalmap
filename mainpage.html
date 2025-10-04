@@ -149,6 +149,8 @@
             transform: scale(1.05);
             transition: transform 0.3s ease;
         }
+        
+
     </style>
 </head>
 
@@ -188,9 +190,11 @@
 
     <!-- 视频播放器 -->
     <div class="video-player">
-        <video autoplay loop playsinline>
+        <video controls autoplay loop playsinline>
             <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+            您的浏览器不支持视频标签。
         </video>
+
     </div>
 
 
@@ -351,6 +355,7 @@
                 modal.style.display = 'none';
             }
         });
+        
     </script>
 </body>
 
