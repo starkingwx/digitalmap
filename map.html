@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: https://webst01.is.autonavi.com https://webst02.is.autonavi.com https://webst03.is.autonavi.com https://webst04.is.autonavi.com https://picsum.photos; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com;">
+
+    <title>景点数字地图</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Font Awesome for icons -->
+    <title>景点数字地图</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        #map {
+            height: 100vh;
+            width: 100%;
+        }
+
+        .custom-popup {
+            min-width: 200px;
+        }
+
+        .popup-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .custom-marker {
+            background-color: #3B82F6;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            border: 3px solid white;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .custom-marker:hover {
+            transform: scale(1.2);
+            background-color: #2563EB;
+        }
+
+        .info-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 300px;
+            transition: all 0.3s ease;
+        }
+
+        .image-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-image {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 12px;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 40px;
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body class="font-sans">
+    <!-- 地图容器 -->
+    <div id="map"></div>
+
+    <!-- 信息面板 -->
+    <div class="info-panel">
+        <h2 class="text-xl font-bold mb-4 text-gray-800">
+            <i class="fas fa-map-marked-alt mr-2"></i>景点地图
+        </h2>
+        <p class="text-gray-600 mb-4">点击地图上的标记查看景点详情</p>
+        <div class="space-y-2">
+            <div class="flex items-center text-sm text-gray-500">
+                <i class="fas fa-info-circle mr-2"></i>
+                <span>共 <span id="spotCount">0</span> 个景点</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图片模态框 -->
+    <div id="imageModal" class="image-modal">
+        <span class="close-modal">&times;</span>
+        <img id="modalImage" class="modal-image" src="" alt="">
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // 初始化地图，设置中心点和缩放级别
+        const map = L.map('map', {
+            preferCanvas: true,
+            worldCopyJump: true,
+            maxBounds: [[-90, -180], [90, 180]],
+            maxBoundsViscosity: 1.0
+        }).setView([32.0603, 118.7969], 12);
+
+        // 添加高德地图图层
+        L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=7&x={x}&y={y}&z={z}', {
+            attribution: '© 高德地图',
+            subdomains: ['1', '2', '3', '4'],
+            maxZoom: 19,
+            crossOrigin: true
+        }).addTo(map);
+
+        // 景点数据（使用GCJ-02坐标系）
+        const spots = [
+            {
+                name: "雨花台烈士陵园",
+                lat: 31.997063,
+                lng: 118.780460,
+                description: "新中国规模最大的纪念性陵园",
+                image: "https://picsum.photos/seed/yuhuatai/400/300.jpg"
+            },
+            {
+                name: "中共代表团梅园新村纪念馆",
+                lat: 32.042557,
+                lng: 118.801740,
+                description: "中国共产党代表团办公原址",
+                image: "https://picsum.photos/seed/meiyuan/400/300.jpg"
+            },
+            {
+                name: "南京抗日航空烈士纪念馆",
+                lat: 32.088940,
+                lng: 118.846901,
+                description: "纪念抗日航空烈士的专题纪念馆",
+                image: "https://picsum.photos/seed/aviation-museum/400/300.jpg"
+            },
+            {
+                name: "颐和路社区将军馆",
+                lat: 32.060278,
+                lng: 118.769534,
+                description: "展示民国将军历史的文化场馆",
+                image: "https://picsum.photos/seed/yihe-road/400/300.jpg"
+            }
+        ];
+
+        // 更新景点数量
+        document.getElementById('spotCount').textContent = spots.length;
+
+        // 创建自定义图标
+        const createCustomIcon = () => {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: '<i class="fas fa-map-pin"></i>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 30],
+                popupAnchor: [0, -30]
+            });
+        };
+
+        // 为每个景点创建标记
+        spots.forEach(spot => {
+            const marker = L.marker([spot.lat, spot.lng], {
+                icon: createCustomIcon()
+            }).addTo(map);
+
+            // 创建弹出窗口内容
+            const popupContent = `
+                <div class="custom-popup">
+                    <img src="${spot.image}" alt="${spot.name}" class="popup-image cursor-pointer" onclick="openModal('${spot.image}')">
+                    <h3 class="font-bold text-lg mb-2">${spot.name}</h3>
+                    <p class="text-gray-600 text-sm">${spot.description}</p>
+                    <button onclick="openModal('${spot.image}')" class="mt-3 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors">
+                        <i class="fas fa-image mr-2"></i>查看大图
+                    </button>
+                </div>
+            `;
+
+            marker.bindPopup(popupContent);
+
+            // 添加点击事件
+            marker.on('click', function () {
+                map.setView([spot.lat, spot.lng], 14);
+            });
+        });
+
+        // 图片模态框功能
+        const modal = document.getElementById('imageModal');
+        const modalImg = document.getElementById('modalImage');
+        const closeModal = document.querySelector('.close-modal');
+
+        function openModal(imageSrc) {
+            modal.style.display = 'flex';
+            modalImg.src = imageSrc;
+        }
+
+        closeModal.onclick = function () {
+            modal.style.display = 'none';
+        }
+
+        // 点击模态框外部关闭
+        modal.onclick = function (e) {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // 添加键盘事件支持
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                modal.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+
+</html>
