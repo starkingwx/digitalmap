@@ -137,6 +137,83 @@
             border-radius: 12px;
         }
 
+        .video-player {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 1000;
+            width: 320px;
+            height: 180px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            background: black;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .video-player video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-controls {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .video-player:hover .video-controls,
+        .video-player.touching .video-controls {
+            opacity: 1;
+        }
+
+        .control-btn {
+            background: rgba(0, 0, 0, 0.5);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            pointer-events: all;
+            font-size: 16px;
+        }
+
+        .control-btn:hover {
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        .play-pause-btn {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .video-player.expanded {
+            transform: none;
+            width: 96vw;
+            height: 54vw; /* 保持16:9比例 */
+            max-width: 96vh;
+            max-height: 54vh;
+            z-index: 2000;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+
 
     </style>
 </head>
@@ -144,6 +221,31 @@
 <body>
     <div id="app">
         <div id="map"></div>
+
+        <!-- 视频播放器 -->
+        <div class="video-player" ref="videoPlayer">
+            <video ref="video" autoplay loop playsinline>
+                <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+                您的浏览器不支持视频标签。
+            </video>
+            <div class="video-controls">
+                <button class="control-btn" id="muteBtn" @click="toggleMute">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="white">
+                        <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                    </svg>
+                </button>
+                <button class="control-btn play-pause-btn" id="playPauseBtn" @click="togglePlayPause">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="white">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                </button>
+                <button class="control-btn" id="expandBtn" @click="toggleExpand">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="white">
+                        <path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
 
         <!-- 信息面板 -->
         <div class="info-panel">
@@ -320,7 +422,11 @@
                     showImageModal: false,
                     map: null,
                     markers: [],
-                    isFirstInteraction: true
+                    isFirstInteraction: true,
+                    // 视频播放器相关变量
+                    video: null,
+                    videoPlayer: null,
+                    hideControlsTimeout: null
                 };
             },
             mounted() {
@@ -330,12 +436,29 @@
                 // 初始化地图
                 this.initializeMap();
 
+                // 初始化视频播放器
+                this.initializeVideoPlayer();
+
                 // 添加窗口大小变化事件监听
                 window.addEventListener('resize', this.handleResize);
             },
             beforeUnmount() {
                 // 移除事件监听
                 window.removeEventListener('resize', this.handleResize);
+                
+                // 清理视频播放器相关事件
+                if (this.videoPlayer) {
+                    // 清除控制面板隐藏计时器
+                    clearTimeout(this.hideControlsTimeout);
+                    
+                    // 移除事件监听
+                    this.videoPlayer.removeEventListener('mouseenter', this.showControls);
+                    this.videoPlayer.removeEventListener('touchstart', this.showControls);
+                    this.videoPlayer.querySelector('.video-controls').removeEventListener('click', this.resetHideControlsTimer);
+                    this.video.removeEventListener('click', this.togglePlayPause);
+                    this.video.removeEventListener('play', this.updatePlayPauseButton);
+                    this.video.removeEventListener('pause', this.updatePlayPauseButton);
+                }
 
                 // 移除地图
                 if (this.map) {
@@ -483,6 +606,145 @@
                     if (this.map) {
                         this.map.setView([32.0603, 118.7969], 12);
                     }
+                },
+
+                // 初始化视频播放器
+                initializeVideoPlayer() {
+                    this.video = this.$refs.video;
+                    this.videoPlayer = this.$refs.videoPlayer;
+                    
+                    if (!this.video || !this.videoPlayer) return;
+                    
+                    // 控制面板自动隐藏计时器
+                    this.resetHideControlsTimer();
+                    
+                    // 显示控制面板
+                    const showControls = () => {
+                        this.videoPlayer.classList.add('touching');
+                        this.resetHideControlsTimer();
+                    };
+                    
+                    // 鼠标和触摸事件
+                    this.videoPlayer.addEventListener('mouseenter', showControls);
+                    this.videoPlayer.addEventListener('touchstart', showControls);
+                    
+                    // 点击控制面板时重置计时器
+                    this.videoPlayer.querySelector('.video-controls').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.resetHideControlsTimer();
+                    });
+                    
+                    // 点击视频任意位置播放/暂停
+                    this.video.addEventListener('click', (e) => {
+                        // 如果点击的是控制按钮，不处理
+                        if (e.target.closest('.control-btn')) {
+                            return;
+                        }
+                        
+                        // 切换播放/暂停状态
+                        if (this.video.paused) {
+                            this.video.play().catch(error => {
+                                console.error("视频播放失败:", error);
+                            });
+                        } else {
+                            this.video.pause();
+                        }
+                        
+                        showControls();
+                    });
+                    
+                    // 监听视频播放状态变化
+                    this.video.addEventListener('play', () => this.updatePlayPauseButton());
+                    this.video.addEventListener('pause', () => this.updatePlayPauseButton());
+                    
+                    // 初始化播放按钮状态
+                    this.updatePlayPauseButton();
+                    
+                    // 添加键盘事件支持
+                    document.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape') {
+                            // 关闭放大的视频
+                            this.videoPlayer.classList.remove('expanded');
+                        }
+                    });
+                },
+                
+                // 重置控制面板隐藏计时器
+                resetHideControlsTimer() {
+                    clearTimeout(this.hideControlsTimeout);
+                    this.hideControlsTimeout = setTimeout(() => {
+                        this.videoPlayer.classList.remove('touching');
+                    }, 2000);
+                },
+                
+                // 切换播放/暂停状态
+                togglePlayPause() {
+                    const e = { stopPropagation: () => {} }; // 模拟事件对象
+                    e.stopPropagation();
+                    
+                    if (this.video.paused) {
+                        this.video.play();
+                    } else {
+                        this.video.pause();
+                    }
+                    
+                    this.resetHideControlsTimer();
+                    this.updatePlayPauseButton();
+                },
+                
+                // 更新播放/暂停按钮图标
+                updatePlayPauseButton() {
+                    const playPauseBtn = this.videoPlayer.querySelector('#playPauseBtn');
+                    const playIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M8 5v14l11-7z"/></svg>';
+                    const pauseIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+                    
+                    if (this.video.paused) {
+                        playPauseBtn.innerHTML = playIcon;
+                    } else {
+                        playPauseBtn.innerHTML = pauseIcon;
+                    }
+                },
+                
+                // 切换静音状态
+                toggleMute() {
+                    const e = { stopPropagation: () => {} }; // 模拟事件对象
+                    e.stopPropagation();
+                    
+                    this.video.muted = !this.video.muted;
+                    
+                    // 更新静音按钮图标
+                    const muteBtn = this.videoPlayer.querySelector('#muteBtn');
+                    const volumeUpIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+                    const volumeMuteIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M16.5 12c0-.94.2-1.82.54-2.64l-1.51-1.51C14.63 9.09 14 10.5 14 12c0 4.28 2.99 7.86 7 8.77v-2.06c-2.89-.86-5-3.54-5-6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c.67-.52 1.42-.93 2.25-1.18v-2.06c-1.38.31-2.63.95-3.69 1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>';
+                    
+                    if (this.video.muted) {
+                        muteBtn.innerHTML = volumeMuteIcon;
+                    } else {
+                        muteBtn.innerHTML = volumeUpIcon;
+                    }
+                    
+                    this.resetHideControlsTimer();
+                },
+                
+                // 切换放大/缩小状态
+                toggleExpand() {
+                    const e = { stopPropagation: () => {} }; // 模拟事件对象
+                    e.stopPropagation();
+                    
+                    this.videoPlayer.classList.toggle('expanded');
+                    
+                    // 更新放大按钮图标
+                    const expandBtn = this.videoPlayer.querySelector('#expandBtn');
+                    const expandIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/></svg>';
+                    const compressIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>';
+                    
+                    if (this.videoPlayer.classList.contains('expanded')) {
+                        expandBtn.innerHTML = compressIcon;
+                    } else {
+                        expandBtn.innerHTML = expandIcon;
+                    }
+                    
+                    this.resetHideControlsTimer();
                 }
             }
         });
