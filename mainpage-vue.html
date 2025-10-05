@@ -137,87 +137,7 @@
             border-radius: 12px;
         }
 
-        .video-player {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            width: 400px;
-            height: 225px;
-            background: #000;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            z-index: 1000;
-            transition: all 0.3s ease;
-        }
 
-        .video-player video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .video-controls {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
-            padding: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-
-        .video-player:hover .video-controls,
-        .video-player.touching .video-controls {
-            opacity: 1;
-        }
-
-        .control-btn {
-            background: rgba(0, 0, 0, 0.5);
-            border: none;
-            color: white;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: background 0.3s ease;
-            pointer-events: all;
-            font-size: 16px;
-        }
-
-        .control-btn:hover {
-            background: rgba(0, 0, 0, 0.7);
-        }
-
-        .control-btn i {
-            font-family: "Font Awesome 6 Free";
-            font-weight: 900;
-        }
-
-        .play-pause-btn {
-            position: absolute;
-            left: 50%;
-            transform: translateX(-50%);
-        }
-
-        .video-player.expanded {
-            transform: none;
-            width: 96vw;
-            height: 54vw; /* 保持16:9比例 */
-            max-width: 96vh;
-            max-height: 54vh;
-            z-index: 2000;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%);
-        }
     </style>
 </head>
 
@@ -362,12 +282,15 @@
             template: `
                 <div v-if="show" class="fixed inset-0 bg-black bg-opacity-90 z-[9999] flex items-center justify-center p-4" @click="closeModal">
                     <div class="relative max-w-6xl max-h-[90vh] w-full flex flex-col items-center justify-center" @click.stop>
-                        <img 
-                            :src="currentImage" 
-                            :alt="spot.name" 
-                            class="w-4/5 h-4/5 max-w-4/5 max-h-4/5 object-contain z-[9998]" 
+                        <div class="relative overflow-hidden" style="width: 80vw; height: 80vh;">
+                            <img
+                            :src="currentImage"
+                            :alt="spot.name"
+                            class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 max-w-full max-h-full object-contain z-[9998]"
+                            style="width: auto; height: auto;"
                             @touchstart="handleTouchStart"
                             @touchend="handleTouchEnd">
+                        </div>
                         <div class="text-white text-lg mt-4">{{ imageTitle }}</div>
                         <div class="flex space-x-4 mt-4">
                             <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors z-[9998]" @click="closeModal" title="返回网格视图">
