@@ -260,6 +260,11 @@
             props: ['spot', 'show'],
             setup(props, { emit }) {
                 const currentImageIndex = ref(0);
+                
+                // 触摸手势相关变量
+                const touchStartX = ref(0);
+                const touchEndX = ref(0);
+                const minSwipeDistance = 50; // 最小滑动距离
 
                 // 当前图片
                 const currentImage = computed(() => {
@@ -302,6 +307,34 @@
                         nextImage();
                     }
                 };
+                
+                // 处理触摸开始事件
+                const handleTouchStart = (e) => {
+                    touchStartX.value = e.changedTouches[0].screenX;
+                };
+                
+                // 处理触摸结束事件
+                const handleTouchEnd = (e) => {
+                    touchEndX.value = e.changedTouches[0].screenX;
+                    handleSwipe();
+                };
+                
+                // 处理滑动
+                const handleSwipe = () => {
+                    if (!touchStartX.value || !touchEndX.value) return;
+                    
+                    const distance = touchStartX.value - touchEndX.value;
+                    const isLeftSwipe = distance > minSwipeDistance;
+                    const isRightSwipe = distance < -minSwipeDistance;
+                    
+                    if (isLeftSwipe) {
+                        // 向左滑动，下一张
+                        nextImage();
+                    } else if (isRightSwipe) {
+                        // 向右滑动，上一张
+                        prevImage();
+                    }
+                };
 
                 // 添加键盘事件监听
                 onMounted(() => {
@@ -321,13 +354,20 @@
                     imageTitle,
                     prevImage,
                     nextImage,
-                    closeModal
+                    closeModal,
+                    handleTouchStart,
+                    handleTouchEnd
                 };
             },
             template: `
                 <div v-if="show" class="fixed inset-0 bg-black bg-opacity-90 z-[9999] flex items-center justify-center p-4" @click="closeModal">
                     <div class="relative max-w-6xl max-h-[90vh] w-full flex flex-col items-center justify-center" @click.stop>
-                        <img :src="currentImage" :alt="spot.name" class="w-4/5 h-4/5 max-w-4/5 max-h-4/5 object-contain z-[9998]">
+                        <img 
+                            :src="currentImage" 
+                            :alt="spot.name" 
+                            class="w-4/5 h-4/5 max-w-4/5 max-h-4/5 object-contain z-[9998]" 
+                            @touchstart="handleTouchStart"
+                            @touchend="handleTouchEnd">
                         <div class="text-white text-lg mt-4">{{ imageTitle }}</div>
                         <div class="flex space-x-4 mt-4">
                             <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors z-[9998]" @click="closeModal" title="返回网格视图">
