@@ -325,18 +325,18 @@
                 };
             },
             template: `
-                <div v-if="show" class="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4" @click="closeModal">
+                <div v-if="show" class="fixed inset-0 bg-black bg-opacity-90 z-[9999] flex items-center justify-center p-4" @click="closeModal">
                     <div class="relative max-w-6xl max-h-[90vh] w-full flex flex-col items-center justify-center" @click.stop>
-                        <img :src="currentImage" :alt="spot.name" class="w-4/5 h-4/5 max-w-4/5 max-h-4/5 object-contain">
+                        <img :src="currentImage" :alt="spot.name" class="w-4/5 h-4/5 max-w-4/5 max-h-4/5 object-contain z-[9998]">
                         <div class="text-white text-lg mt-4">{{ imageTitle }}</div>
                         <div class="flex space-x-4 mt-4">
-                            <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors" @click="closeModal" title="返回网格视图">
+                            <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors z-[9998]" @click="closeModal" title="返回网格视图">
                                 <svg viewBox="0 0 24 24" width="24" height="24" fill="white"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
                             </button>
-                            <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors" @click="prevImage" :disabled="currentImageIndex === 0" title="上一张">
+                            <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors z-[9998]" @click="prevImage" :disabled="currentImageIndex === 0" title="上一张">
                                 <svg viewBox="0 0 24 24" width="24" height="24" fill="white"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
                             </button>
-                            <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors" @click="nextImage" :disabled="currentImageIndex === spot.detailImages.length - 1" title="下一张">
+                            <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors z-[9998]" @click="nextImage" :disabled="currentImageIndex === spot.detailImages.length - 1" title="下一张">
                                 <svg viewBox="0 0 24 24" width="24" height="24" fill="white"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
                             </button>
                         </div>
