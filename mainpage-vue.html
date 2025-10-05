@@ -105,6 +105,48 @@
             background-color: #2563EB;
         }
 
+        .flag-marker {
+            background: none;
+            border: none;
+            box-shadow: none;
+        }
+
+        .flag-container {
+            position: relative;
+            width: 40px;
+            height: 30px;
+        }
+
+        .flag-pole {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 2px;
+            height: 30px;
+            background-color: #333;
+        }
+
+        .flag {
+            position: absolute;
+            top: 0;
+            left: 2px; /* 紧挨着旗杆 */
+            width: 20px;
+            height: 15px;
+            background-color: #DE2910; /* 中国国旗红色 */
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        
+        .flag-number {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+            text-shadow: 0 0 2px rgba(0, 0, 0, 0.5); /* 添加文字阴影使其更清晰 */
+        }
+
         .info-panel {
             position: fixed;
             top: 20px;
@@ -548,20 +590,27 @@
                     }).addTo(this.map);
 
                     // 创建自定义图标
-                    const createCustomIcon = () => {
+                    const createCustomIcon = (number) => {
                         return L.divIcon({
-                            className: 'custom-marker',
-                            html: `<i class="fas fa-map-marker-alt"></i>`,
-                            iconSize: [30, 30],
-                            iconAnchor: [15, 30],
+                            className: 'flag-marker',
+                            html: `
+                                <div class="flag-container">
+                                    <div class="flag-pole"></div>
+                                    <div class="flag">
+                                        <div class="flag-number">${number}</div>
+                                    </div>
+                                </div>
+                            `,
+                            iconSize: [40, 30],
+                            iconAnchor: [20, 30],
                             popupAnchor: [0, -30]
                         });
                     };
 
                     // 为每个景点创建标记
-                    this.spots.forEach(spot => {
+                    this.spots.forEach((spot, index) => {
                         const marker = L.marker([spot.lat, spot.lng], {
-                            icon: createCustomIcon()
+                            icon: createCustomIcon(index + 1) // 添加序号，从1开始
                         }).addTo(this.map);
 
                         // 创建弹出窗口内容
@@ -578,10 +627,6 @@
 
                         marker.bindPopup(popupContent);
 
-                        // 添加点击事件
-                        marker.on('click', function () {
-                            this.map.setView([spot.lat, spot.lng], 14);
-                        }.bind(this));
                     });
                 },
 
