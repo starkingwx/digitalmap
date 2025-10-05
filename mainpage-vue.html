@@ -147,6 +147,24 @@
             text-shadow: 0 0 2px rgba(0, 0, 0, 0.5); /* 添加文字阴影使其更清晰 */
         }
 
+        .route-arrow {
+            background: none;
+            border: none;
+            box-shadow: none;
+        }
+
+        .arrow-icon {
+            color: #DE2910; /* 中国国旗红色 */
+            font-size: 16px;
+            text-shadow: 0 0 2px rgba(255, 255, 255, 0.8); /* 添加白色阴影使箭头更清晰 */
+        }
+
+        .arrow-icon:hover {
+            color: #C8102E; /* 鼠标悬停时更深的红色 */
+            transform: scale(1.2);
+            transition: transform 0.2s ease;
+        }
+
         .info-panel {
             position: fixed;
             top: 20px;
@@ -628,8 +646,30 @@
                         marker.bindPopup(popupContent);
 
                     });
+                    
+                    // 绘制带有箭头的红色线条连接景点
+                    this.drawRouteWithArrows();
                 },
 
+                // 绘制红色线条连接景点
+                drawRouteWithArrows() {
+                    // 定义路线顺序
+                    const routeOrder = [
+                        { name: "雨花台烈士陵园", lat: 31.997063, lng: 118.780460 },
+                        { name: "中共代表团梅园新村纪念馆", lat: 32.042557, lng: 118.801740 },
+                        { name: "南京抗日航空烈士纪念馆", lat: 32.088940, lng: 118.846901 },
+                        { name: "颐和路社区将军馆", lat: 32.060278, lng: 118.769534 }
+                    ];
+                    
+                    // 创建折线
+                    const latlngs = routeOrder.map(spot => [spot.lat, spot.lng]);
+                    const polyline = L.polyline(latlngs, {
+                        color: "#DE2910", // 中国国旗红色
+                        weight: 3,
+                        opacity: 0.8
+                    }).addTo(this.map);
+                },
+                
                 // 处理窗口大小变化
                 handleResize() {
                     if (this.map) {
