@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self' data: blob: https://webst01.is.autonavi.com https://webst02.is.autonavi.com https://webst03.is.autonavi.com https://webst04.is.autonavi.com https://picsum.photos https://www.w3schools.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.tailwindcss.com; media-src 'self' https://www.w3schools.com; font-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com;">
+
+    <title>景点数字地图</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        #map {
+            height: 100vh;
+            width: 100%;
+        }
+
+        .custom-popup {
+            min-width: 200px;
+        }
+
+        .popup-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 40px;
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+        }
+
+        .modal-content {
+            max-width: 90%;
+            max-height: 90%;
+            overflow: auto;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .grid-item {
+            aspect-ratio: 4/3;
+            overflow: hidden;
+            border-radius: 8px;
+            width: 100%;
+            height: 100%;
+        }
+
+        .grid-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+
+        .grid-item img:hover {
+            transform: scale(1.05);
+        }
+
+        .modal-content .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+        }
+
+        .custom-marker {
+            background-color: #3B82F6;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            border: 3px solid white;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .custom-marker:hover {
+            transform: scale(1.2);
+            background-color: #2563EB;
+        }
+
+        .info-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 300px;
+            transition: all 0.3s ease;
+        }
+
+        .image-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-image {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 12px;
+        }
+
+        .video-player {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 400px;
+            height: 225px;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .video-player video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .video-player:hover .video-controls,
+        .video-player.touching .video-controls {
+            opacity: 1;
+        }
+
+        .control-btn {
+            background: rgba(0, 0, 0, 0.5);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            pointer-events: all;
+            font-size: 16px;
+        }
+
+        .control-btn:hover {
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        .control-btn i {
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+        }
+
+        .play-pause-btn {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .video-player.expanded {
+            transform: none;
+            width: 96vw;
+            height: 54vw; /* 保持16:9比例 */
+            max-width: 96vh;
+            max-height: 54vh;
+            z-index: 2000;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <div id="map"></div>
+
+        <!-- 信息面板 -->
+        <div class="info-panel">
+            <h2 class="text-xl font-bold mb-4">南京著名景点</h2>
+            <p class="text-gray-600 mb-4">点击地图上的标记查看景点详情和图片</p>
+            <div class="mt-4">
+                <button class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors" @click="resetMapView">
+                    <i class="fas fa-sync-alt mr-2"></i>重置视图
+                </button>
+            </div>
+        </div>
+
+        <!-- 图片详情模态框 -->
+        <image-detail-modal 
+            v-if="showImageModal" 
+            :spot="selectedSpot" 
+            :show="showImageModal" 
+            @close="closeImageModal">
+        </image-detail-modal>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Vue.js -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <!-- Vue应用 -->
+    <script>
+        const { createApp, ref, computed, onMounted, onBeforeUnmount } = Vue;
+
+        // 图片详情组件
+        const ImageDetailModal = {
+            props: ['spot', 'show'],
+            setup(props, { emit }) {
+                const currentImageIndex = ref(0);
+
+                // 当前图片
+                const currentImage = computed(() => {
+                    return props.spot.detailImages[currentImageIndex.value];
+                });
+
+                // 图片标题
+                const imageTitle = computed(() => {
+                    return `${props.spot.name} - ${currentImageIndex.value + 1}/${props.spot.detailImages.length}`;
+                });
+
+                // 上一张图片
+                const prevImage = () => {
+                    if (currentImageIndex.value > 0) {
+                        currentImageIndex.value--;
+                    }
+                };
+
+                // 下一张图片
+                const nextImage = () => {
+                    if (currentImageIndex.value < props.spot.detailImages.length - 1) {
+                        currentImageIndex.value++;
+                    }
+                };
+
+                // 关闭模态框
+                const closeModal = () => {
+                    emit('close');
+                };
+
+                // 键盘事件处理
+                const handleKeydown = (e) => {
+                    if (!props.show) return;
+
+                    if (e.key === 'Escape') {
+                        closeModal();
+                    } else if (e.key === 'ArrowLeft') {
+                        prevImage();
+                    } else if (e.key === 'ArrowRight') {
+                        nextImage();
+                    }
+                };
+
+                // 添加键盘事件监听
+                onMounted(() => {
+                    if (props.show) {
+                        document.addEventListener('keydown', handleKeydown);
+                    }
+                });
+
+                // 组件卸载时移除事件监听
+                onBeforeUnmount(() => {
+                    document.removeEventListener('keydown', handleKeydown);
+                });
+
+                return {
+                    currentImageIndex,
+                    currentImage,
+                    imageTitle,
+                    prevImage,
+                    nextImage,
+                    closeModal
+                };
+            },
+            template: `
+                <div v-if="show" class="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4" @click="closeModal">
+                    <div class="relative max-w-6xl max-h-[90vh] w-full flex flex-col items-center justify-center" @click.stop>
+                        <img :src="currentImage" :alt="spot.name" class="w-4/5 h-4/5 max-w-4/5 max-h-4/5 object-contain">
+                        <div class="text-white text-lg mt-4">{{ imageTitle }}</div>
+                        <div class="flex space-x-4 mt-4">
+                            <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors" @click="closeModal" title="返回网格视图">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="white"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                            </button>
+                            <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors" @click="prevImage" :disabled="currentImageIndex === 0" title="上一张">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="white"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+                            </button>
+                            <button class="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors" @click="nextImage" :disabled="currentImageIndex === spot.detailImages.length - 1" title="下一张">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="white"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+        // 主应用
+        createApp({
+            components: {
+                ImageDetailModal
+            },
+            data() {
+                return {
+                    spots: [],
+                    selectedSpot: null,
+                    showImageModal: false,
+                    map: null,
+                    markers: [],
+                    isFirstInteraction: true
+                };
+            },
+            mounted() {
+                // 初始化景点数据
+                this.initializeSpots();
+
+                // 初始化地图
+                this.initializeMap();
+
+                // 添加窗口大小变化事件监听
+                window.addEventListener('resize', this.handleResize);
+            },
+            beforeUnmount() {
+                // 移除事件监听
+                window.removeEventListener('resize', this.handleResize);
+
+                // 移除地图
+                if (this.map) {
+                    this.map.remove();
+                }
+            },
+            methods: {
+                // 初始化景点数据
+                initializeSpots() {
+                    this.spots = [
+                        {
+                            name: "雨花台烈士陵园",
+                            lat: 31.997063,
+                            lng: 118.780460,
+                            description: "新中国规模最大的纪念性陵园",
+                            coverImage: "https://picsum.photos/seed/yuhuatai-cover/400/300.jpg",
+                            detailImages: [
+                                "https://picsum.photos/seed/yuhuatai-1/800/600.jpg",
+                                "https://picsum.photos/seed/yuhuatai-2/800/600.jpg",
+                                "https://picsum.photos/seed/yuhuatai-3/800/600.jpg",
+                                "https://picsum.photos/seed/yuhuatai-4/800/600.jpg"
+                            ]
+                        },
+                        {
+                            name: "中共代表团梅园新村纪念馆",
+                            lat: 32.042557,
+                            lng: 118.801740,
+                            description: "中国共产党代表团办公原址",
+                            coverImage: "https://picsum.photos/seed/meiyuan-cover/400/300.jpg",
+                            detailImages: [
+                                "https://picsum.photos/seed/meiyuan-1/800/600.jpg",
+                                "https://picsum.photos/seed/meiyuan-2/800/600.jpg",
+                                "https://picsum.photos/seed/meiyuan-3/800/600.jpg",
+                                "https://picsum.photos/seed/meiyuan-4/800/600.jpg"
+                            ]
+                        },
+                        {
+                            name: "南京抗日航空烈士纪念馆",
+                            lat: 32.088940,
+                            lng: 118.846901,
+                            description: "纪念抗日航空烈士的专题纪念馆",
+                            coverImage: "https://picsum.photos/seed/aviation-cover/400/300.jpg",
+                            detailImages: [
+                                "https://picsum.photos/seed/aviation-1/800/600.jpg",
+                                "https://picsum.photos/seed/aviation-2/800/600.jpg",
+                                "https://picsum.photos/seed/aviation-3/800/600.jpg",
+                                "https://picsum.photos/seed/aviation-4/800/600.jpg"
+                            ]
+                        },
+                        {
+                            name: "颐和路社区将军馆",
+                            lat: 32.060278,
+                            lng: 118.769534,
+                            description: "展示民国将军历史的文化场馆",
+                            coverImage: "./img/yihelu-cover.jpeg",
+                            detailImages: [
+                                "./img/yihelu_1.jpg",
+                                "./img/yihelu-2.webp",
+                                "./img/yihelu-3.webp",
+                                "./img/yihelu-4.jpeg"
+                            ]
+                        }
+                    ];
+                },
+
+                // 初始化地图
+                initializeMap() {
+                    // 创建地图实例
+                    this.map = L.map('map', {
+                        preferCanvas: true,
+                        worldCopyJump: true,
+                        maxBounds: [[-90, -180], [90, 180]],
+                        maxBoundsViscosity: 1.0
+                    }).setView([32.0603, 118.7969], 12);
+
+                    // 添加高德地图图层
+                    L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=7&x={x}&y={y}&z={z}', {
+                        attribution: '© 高德地图',
+                        subdomains: ['1', '2', '3', '4'],
+                        maxZoom: 19,
+                        crossOrigin: true
+                    }).addTo(this.map);
+
+                    // 创建自定义图标
+                    const createCustomIcon = () => {
+                        return L.divIcon({
+                            className: 'custom-marker',
+                            html: `<i class="fas fa-map-marker-alt"></i>`,
+                            iconSize: [30, 30],
+                            iconAnchor: [15, 30],
+                            popupAnchor: [0, -30]
+                        });
+                    };
+
+                    // 为每个景点创建标记
+                    this.spots.forEach(spot => {
+                        const marker = L.marker([spot.lat, spot.lng], {
+                            icon: createCustomIcon()
+                        }).addTo(this.map);
+
+                        // 创建弹出窗口内容
+                        const popupContent = `
+                            <div class="custom-popup">
+                                <img :src="spot.coverImage" :alt="spot.name" class="popup-image cursor-pointer" @click="openImageModal(spot.name)">
+                                <h3 class="font-bold text-lg mb-2">${spot.name}</h3>
+                                <p class="text-gray-600 text-sm">${spot.description}</p>
+                                <button @click="openImageModal('${spot.name}')" class="mt-3 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors">
+                                    <i class="fas fa-images mr-2"></i>查看详情图集
+                                </button>
+                            </div>
+                        `;
+
+                        marker.bindPopup(popupContent);
+
+                        // 添加点击事件
+                        marker.on('click', function () {
+                            this.map.setView([spot.lat, spot.lng], 14);
+                        }.bind(this));
+                    });
+                },
+
+                // 处理窗口大小变化
+                handleResize() {
+                    if (this.map) {
+                        this.map.invalidateSize();
+                    }
+                },
+
+                // 打开图片详情模态框
+                openImageModal(spotName) {
+                    this.selectedSpot = this.spots.find(s => s.name === spotName);
+                    this.showImageModal = true;
+                },
+
+                // 关闭图片详情模态框
+                closeImageModal() {
+                    this.showImageModal = false;
+                },
+
+                // 重置地图视图
+                resetMapView() {
+                    if (this.map) {
+                        this.map.setView([32.0603, 118.7969], 12);
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+
+</html>
