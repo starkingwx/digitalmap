@@ -623,6 +623,15 @@
                         updateWhenZooming: true,
                         updateInterval: 200
                     }).addTo(this.map);
+                    
+                    // 添加比例尺控件到左上角
+                    L.control.scale({
+                        position: 'topleft',
+                        metric: true, // 显示公制单位（米/公里）
+                        imperial: false, // 不显示英制单位
+                        maxWidth: 100, // 比例尺最大宽度
+                        updateWhenIdle: true // 缩放停止后更新
+                    }).addTo(this.map);
                 
 
                     // 创建自定义图标
